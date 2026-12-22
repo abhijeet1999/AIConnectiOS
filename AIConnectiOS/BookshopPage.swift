@@ -42,7 +42,7 @@ enum BookshopPage {
             {
               name: 'search_books',
               description: 'Search the iOS bookshop catalog by title, author, genre, or topic.',
-              parameters: {
+              inputSchema: {
                 type: 'object',
                 properties: { query: { type: 'string', description: 'Search keywords, or empty for all books' } },
                 required: ['query'],
@@ -51,12 +51,12 @@ enum BookshopPage {
             {
               name: 'get_cart',
               description: 'Read the visitor\\'s current iOS shopping cart items and total.',
-              parameters: { type: 'object', properties: {} },
+              inputSchema: { type: 'object', properties: {} },
             },
             {
               name: 'add_to_cart',
               description: 'Add an in-stock book by its id directly to the native iOS shopping cart.',
-              parameters: {
+              inputSchema: {
                 type: 'object',
                 properties: { book_id: { type: 'string', description: 'The id of the book from search_books' } },
                 required: ['book_id'],
@@ -65,12 +65,12 @@ enum BookshopPage {
             {
               name: 'get_wishlist',
               description: 'List all books saved to the visitor\\'s iOS wishlist.',
-              parameters: { type: 'object', properties: {} },
+              inputSchema: { type: 'object', properties: {} },
             },
             {
               name: 'toggle_wishlist',
               description: 'Save or remove a book from the visitor\\'s iOS wishlist by its id.',
-              parameters: {
+              inputSchema: {
                 type: 'object',
                 properties: { book_id: { type: 'string', description: 'The id of the book from search_books' } },
                 required: ['book_id'],
@@ -79,17 +79,17 @@ enum BookshopPage {
             {
               name: 'place_order',
               description: 'Place an order for all items currently in the visitor\\'s iOS shopping cart.',
-              parameters: { type: 'object', properties: {} },
+              inputSchema: { type: 'object', properties: {} },
             },
             {
               name: 'get_orders',
               description: 'List past orders placed in the iOS Bookshop app.',
-              parameters: { type: 'object', properties: {} },
+              inputSchema: { type: 'object', properties: {} },
             },
             {
               name: 'get_store_info',
               description: 'Get bookshop opening hours, delivery policy, and app info.',
-              parameters: { type: 'object', properties: {} },
+              inputSchema: { type: 'object', properties: {} },
             },
           ];
 
