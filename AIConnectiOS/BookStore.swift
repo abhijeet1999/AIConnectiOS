@@ -123,11 +123,13 @@ final class BookStore {
     private(set) var orders: [Order] = []
     private(set) var toolEvents: [ToolEvent] = []
 
+    private let defaults: UserDefaults
     private let cartKey = "aiconnect.bookshop.cart"
     private let wishlistKey = "aiconnect.bookshop.wishlist"
     private let ordersKey = "aiconnect.bookshop.orders"
 
-    init() {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         loadPersistedState()
     }
 
@@ -334,7 +336,6 @@ final class BookStore {
     }
 
     private func persistState() {
-        let defaults = UserDefaults.standard
         if let data = try? JSONEncoder().encode(cart) {
             defaults.set(data, forKey: cartKey)
         }
@@ -345,7 +346,6 @@ final class BookStore {
     }
 
     private func loadPersistedState() {
-        let defaults = UserDefaults.standard
         if let data = defaults.data(forKey: cartKey),
            let decoded = try? JSONDecoder().decode([CartItem].self, from: data) {
             cart = decoded
