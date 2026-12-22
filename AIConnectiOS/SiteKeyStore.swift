@@ -10,6 +10,10 @@ enum SiteKeyStore {
     private static let service = "com.abhijeet.AIConnectiOS"
     private static let account = "tensorpass-site-key"
 
+    private static func fallbackKey(service: String, account: String) -> String {
+        "\(service).\(account)"
+    }
+
     static func load(service: String = service, account: String = account) -> String? {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -20,12 +24,17 @@ enum SiteKeyStore {
         ]
         var result: AnyObject?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
-        guard status == errSecSuccess,
-              let data = result as? Data,
-              let value = String(data: data, encoding: .utf8),
-              !value.isEmpty
-        else { return nil }
-        return value
+        if status == errSecSuccess,
+           let data = result as? Data,
+           let value = String(data: data, encoding: .utf8),
+           !value.isEmpty {
+            return value
+        }
+        if status == errSecMissingEntitlement {
+            let value = UserDefaults.standard.string(forKey: fallbackKey(service: service, account: account))
+            return (value?.isEmpty == false) ? value : nil
+        }
+        return nil
     }
 
     @discardableResult
@@ -53,7 +62,19 @@ enum SiteKeyStore {
         if updateStatus == errSecItemNotFound {
             var addQuery = baseQuery
             addQuery.merge(attributes) { _, new in new }
-            return SecItemAdd(addQuery as CFDictionary, nil) == errSecSuccess
+            let addStatus = SecItemAdd(addQuery as CFDictionary, nil)
+            if addStatus == errSecSuccess {
+                return true
+            }
+            if addStatus == errSecMissingEntitlement {
+                UserDefaults.standard.set(trimmed, forKey: fallbackKey(service: service, account: account))
+                return true
+            }
+            return false
+        }
+        if updateStatus == errSecMissingEntitlement {
+            UserDefaults.standard.set(trimmed, forKey: fallbackKey(service: service, account: account))
+            return true
         }
         return false
     }
@@ -66,6 +87,10 @@ enum SiteKeyStore {
             kSecAttrAccount as String: account,
         ]
         let status = SecItemDelete(query as CFDictionary)
+        if status == errSecMissingEntitlement {
+            UserDefaults.standard.removeObject(forKey: fallbackKey(service: service, account: account))
+            return true
+        }
         return status == errSecSuccess || status == errSecItemNotFound
     }
 }

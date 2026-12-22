@@ -125,4 +125,25 @@ struct BookStoreTests {
         _ = store.handleToolCall(name: "toggle_wishlist", args: ["book_id": "local-first-ai"])
         #expect(store.isWishlisted("local-first-ai"))
     }
+
+    @Test func bookshopPageSanitizesAndOmitsSiteKeyCleanly() {
+        let withoutKey = BookshopPage.html(siteKey: nil)
+        #expect(!withoutKey.contains("data-site-key"))
+        #expect(withoutKey.contains("inputSchema:"))
+
+        let withSyntheticKey = BookshopPage.html(siteKey: " demo_key-123\"<> ")
+        #expect(withSyntheticKey.contains("data-site-key=\"demo_key-123\""))
+    }
+
+    @Test func keychainSiteKeyStoreRoundTripsAndDeletes() {
+        let testService = "com.abhijeet.AIConnectiOS.tests.\(UUID().uuidString)"
+        let testAccount = "synthetic-site-key"
+        defer { SiteKeyStore.delete(service: testService, account: testAccount) }
+
+        #expect(SiteKeyStore.load(service: testService, account: testAccount) == nil)
+        #expect(SiteKeyStore.save("synthetic_value-42", service: testService, account: testAccount))
+        #expect(SiteKeyStore.load(service: testService, account: testAccount) == "synthetic_value-42")
+        #expect(SiteKeyStore.delete(service: testService, account: testAccount))
+        #expect(SiteKeyStore.load(service: testService, account: testAccount) == nil)
+    }
 }

@@ -136,17 +136,63 @@ struct AIConnectWebView: UIViewRepresentable {
             }
         }
 
-        // A link that asks for a new window (target="_blank") opens in iOS, since the web view cannot show two pages.
+        // OAuth hosts that rely on window.opener.postMessage() to return credentials to the chat.
+        private let oauthPopupHosts: Set<String> = ["plan.tensorpass.app", "openrouter.ai"]
+        private weak var activePopupController: UIViewController?
+
+        // Handles window.open() / target="_blank": keeps OAuth popups in-app so window.opener stays intact,
+        // and hands all other external links off to iOS.
         func webView(
             _ webView: WKWebView,
             createWebViewWith configuration: WKWebViewConfiguration,
             for navigationAction: WKNavigationAction,
             windowFeatures: WKWindowFeatures
         ) -> WKWebView? {
-            if let url = navigationAction.request.url {
-                UIApplication.shared.open(url)
+            guard let url = navigationAction.request.url else { return nil }
+            let host = url.host?.lowercased() ?? ""
+
+            if oauthPopupHosts.contains(host) {
+                let popup = WKWebView(frame: .zero, configuration: configuration)
+                popup.uiDelegate = self
+                popup.navigationDelegate = self
+
+                let container = UIViewController()
+                container.view = popup
+                container.title = host
+                container.navigationItem.rightBarButtonItem = UIBarButtonItem(
+                    barButtonSystemItem: .close,
+                    target: self,
+                    action: #selector(dismissPopup)
+                )
+                let nav = UINavigationController(rootViewController: container)
+                nav.modalPresentationStyle = .pageSheet
+
+                if let presenter = topViewController(from: webView) {
+                    presenter.present(nav, animated: true)
+                    activePopupController = nav
+                }
+                return popup
             }
+
+            UIApplication.shared.open(url)
             return nil
+        }
+
+        func webViewDidClose(_ webView: WKWebView) {
+            dismissPopup()
+        }
+
+        @objc private func dismissPopup() {
+            activePopupController?.dismiss(animated: true)
+            activePopupController = nil
+        }
+
+        private func topViewController(from view: UIView) -> UIViewController? {
+            var root = view.window?.rootViewController
+            while let presented = root?.presentedViewController {
+                root = presented
+            }
+            return root
         }
     }
 }
