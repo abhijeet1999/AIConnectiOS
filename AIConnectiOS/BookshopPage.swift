@@ -1,7 +1,7 @@
 // Abhijeet Cherungottil
 // BookshopPage.swift
-// The HTML page the web view shows. It loads AI Connect's Web Components from jsDelivr and bridges native Swift
-// BookStore tools (search_books, get_cart, add_to_cart, get_store_info) to <aiconnect-chat>.
+// The HTML page the web view shows. It loads AI Connect's Web Components from jsDelivr and bridges 8 native Swift
+// BookStore tools (catalog, wishlist, cart, checkout, orders, store info) to <aiconnect-chat>.
 
 import Foundation
 
@@ -24,11 +24,11 @@ enum BookshopPage {
         </style>
       </head>
       <body>
-        <p>Ask about books, store hours, or have the assistant add a book directly to your iOS cart.</p>
+        <p>Ask about books, manage your wishlist or cart, place an order, or check past orders.</p>
         <aiconnect-chat
           id="chat"
           variant="inline"
-          system="You are the assistant for an iOS Bookshop app. Use search_books, get_cart, add_to_cart, and get_store_info to answer accurately and help visitors manage their cart."
+          system="You are the shopping assistant for an iOS Bookshop app. Use search_books, get_cart, add_to_cart, get_wishlist, toggle_wishlist, place_order, get_orders, and get_store_info to help visitors browse, save books, manage their cart, and place orders."
         ></aiconnect-chat>
         <script>
           const nativeTools = [
@@ -54,6 +54,30 @@ enum BookshopPage {
                 properties: { book_id: { type: 'string', description: 'The id of the book from search_books' } },
                 required: ['book_id'],
               },
+            },
+            {
+              name: 'get_wishlist',
+              description: 'List all books saved to the visitor\\'s iOS wishlist.',
+              parameters: { type: 'object', properties: {} },
+            },
+            {
+              name: 'toggle_wishlist',
+              description: 'Save or remove a book from the visitor\\'s iOS wishlist by its id.',
+              parameters: {
+                type: 'object',
+                properties: { book_id: { type: 'string', description: 'The id of the book from search_books' } },
+                required: ['book_id'],
+              },
+            },
+            {
+              name: 'place_order',
+              description: 'Place an order for all items currently in the visitor\\'s iOS shopping cart.',
+              parameters: { type: 'object', properties: {} },
+            },
+            {
+              name: 'get_orders',
+              description: 'List past orders placed in the iOS Bookshop app.',
+              parameters: { type: 'object', properties: {} },
             },
             {
               name: 'get_store_info',

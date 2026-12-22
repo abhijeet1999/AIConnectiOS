@@ -1,13 +1,16 @@
 // Abhijeet Cherungottil
 // CatalogView.swift
-// Native SwiftUI book catalog with search, genre filter chips, and one-tap Add to Cart.
+// Native SwiftUI book catalog with search, genre/wishlist filters, book detail sheets, and quick cart/wishlist actions.
 
 import SwiftUI
 
 struct CatalogView: View {
     let store: BookStore
+    let onAskAI: (Book) -> Void
+
     @State private var searchText = ""
     @State private var selectedGenre = "All"
+    @State private var selectedBook: Book?
 
     private var books: [Book] {
         store.filteredBooks(query: searchText, genre: selectedGenre)
@@ -42,50 +45,94 @@ struct CatalogView: View {
                 }
 
                 Section {
-                    ForEach(books) { book in
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack(alignment: .top) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(book.title)
-                                        .font(.headline)
-                                    Text("\(book.author) · \(book.genre)")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
+                    if books.isEmpty {
+                        ContentUnavailableView(
+                            selectedGenre == "Saved" ? "No Saved Books" : "No Matching Books",
+                            systemImage: selectedGenre == "Saved" ? "heart" : "magnifyingglass",
+                            description: Text(
+                                selectedGenre == "Saved"
+                                    ? "Tap the heart on any book to save it for later."
+                                    : "Try a different keyword or filter."
+                            )
+                        )
+                    } else {
+                        ForEach(books) { book in
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack(alignment: .top, spacing: 12) {
+                                    Image(systemName: book.symbol)
+                                        .font(.title2)
+                                        .foregroundStyle(Color.accentColor)
+                                        .frame(width: 36, height: 36)
+                                        .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(book.title)
+                                            .font(.headline)
+                                        Text("\(book.author) · \(book.genre)")
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                    }
+
+                                    Spacer()
+
+                                    VStack(alignment: .trailing, spacing: 4) {
+                                        Text(book.price, format: .currency(code: "USD"))
+                                            .font(.subheadline.weight(.semibold))
+                                        Button {
+                                            store.toggleWishlist(bookId: book.id)
+                                        } label: {
+                                            Image(systemName: store.isWishlisted(book.id) ? "heart.fill" : "heart")
+                                                .foregroundStyle(store.isWishlisted(book.id) ? .red : .secondary)
+                                        }
+                                        .buttonStyle(.borderless)
+                                        .accessibilityLabel("Toggle wishlist for \(book.title)")
+                                    }
                                 }
-                                Spacer()
-                                Text(book.price, format: .currency(code: "USD"))
-                                    .font(.subheadline.weight(.semibold))
-                            }
 
-                            Text(book.summary)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                Text(book.summary)
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(2)
 
-                            HStack {
-                                Label(
-                                    book.inStock ? "In stock" : "Out of stock",
-                                    systemImage: book.inStock ? "checkmark.circle.fill" : "xmark.circle.fill"
-                                )
-                                .font(.caption)
-                                .foregroundStyle(book.inStock ? .green : .secondary)
+                                HStack {
+                                    Label(
+                                        book.inStock ? "In stock" : "Out of stock",
+                                        systemImage: book.inStock ? "checkmark.circle.fill" : "xmark.circle.fill"
+                                    )
+                                    .font(.caption)
+                                    .foregroundStyle(book.inStock ? .green : .secondary)
 
-                                Spacer()
+                                    Spacer()
 
-                                Button("Add to Cart") {
-                                    store.addToCart(bookId: book.id)
+                                    Button("Details") {
+                                        selectedBook = book
+                                    }
+                                    .buttonStyle(.bordered)
+                                    .controlSize(.small)
+
+                                    Button("Add") {
+                                        store.addToCart(bookId: book.id)
+                                    }
+                                    .buttonStyle(.borderedProminent)
+                                    .controlSize(.small)
+                                    .disabled(!book.inStock)
                                 }
-                                .buttonStyle(.borderedProminent)
-                                .controlSize(.small)
-                                .disabled(!book.inStock)
+                                .padding(.top, 2)
                             }
-                            .padding(.top, 2)
+                            .padding(.vertical, 4)
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                selectedBook = book
+                            }
                         }
-                        .padding(.vertical, 4)
                     }
                 }
             }
             .navigationTitle("Bookshop")
             .searchable(text: $searchText, prompt: "Search books or authors")
+            .sheet(item: $selectedBook) { book in
+                BookDetailView(book: book, store: store, onAskAI: onAskAI)
+            }
         }
     }
 }
