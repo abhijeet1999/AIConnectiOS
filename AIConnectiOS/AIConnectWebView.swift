@@ -1,7 +1,7 @@
 // Abhijeet Cherungottil
 // AIConnectWebView.swift
-// A WKWebView that embeds AI Connect's chat, syncs iOS Light/Dark mode, and hands off x-safari-https://,
-// tensorpass.app, and target="_blank" links to iOS (see tensorpass/aiconnect#802).
+// A WKWebView that embeds AI Connect's chat, bridges native Swift BookStore tools via WKScriptMessageHandlerWithReply,
+// syncs iOS Light/Dark mode, and hands off x-safari-https://, tensorpass.app, and target="_blank" links to iOS.
 
 import SwiftUI
 import UIKit
@@ -10,16 +10,27 @@ import WebKit
 struct AIConnectWebView: UIViewRepresentable {
     let html: String
     let baseURL: URL
+    let store: BookStore
     let colorScheme: ColorScheme
     let reloadTrigger: Int
     @Binding var isLoading: Bool
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(isLoading: $isLoading)
+        Coordinator(store: store, isLoading: $isLoading)
     }
 
     func makeUIView(context: Context) -> WKWebView {
-        let webView = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
+        let userContentController = WKUserContentController()
+        userContentController.addScriptMessageHandler(
+            context.coordinator,
+            contentWorld: .page,
+            name: "bookshopTool"
+        )
+
+        let configuration = WKWebViewConfiguration()
+        configuration.userContentController = userContentController
+
+        let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.isOpaque = false
         webView.backgroundColor = .systemBackground
         webView.navigationDelegate = context.coordinator
@@ -28,6 +39,13 @@ struct AIConnectWebView: UIViewRepresentable {
         context.coordinator.lastColorScheme = colorScheme
         webView.loadHTMLString(html, baseURL: baseURL)
         return webView
+    }
+
+    static func dismantleUIView(_ webView: WKWebView, coordinator: Coordinator) {
+        webView.configuration.userContentController.removeScriptMessageHandler(
+            forName: "bookshopTool",
+            contentWorld: .page
+        )
     }
 
     func updateUIView(_ webView: WKWebView, context: Context) {
@@ -48,7 +66,8 @@ struct AIConnectWebView: UIViewRepresentable {
     }
 
     @MainActor
-    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandlerWithReply {
+        let store: BookStore
         @Binding var isLoading: Bool
         var lastReloadTrigger = 0
         var lastColorScheme: ColorScheme = .light
@@ -56,8 +75,24 @@ struct AIConnectWebView: UIViewRepresentable {
         // Schemes the web view can show itself. Everything else goes to iOS.
         private let pageSchemes: Set<String> = ["http", "https", "about", "data", "blob"]
 
-        init(isLoading: Binding<Bool>) {
+        init(store: BookStore, isLoading: Binding<Bool>) {
+            self.store = store
             _isLoading = isLoading
+        }
+
+        // Handles tool calls from AI Connect's JS ToolSource and returns the JSON result to the Promise.
+        func userContentController(
+            _ userContentController: WKUserContentController,
+            didReceive message: WKScriptMessage
+        ) async -> (Any?, String?) {
+            guard message.name == "bookshopTool",
+                  let payload = message.body as? [String: Any],
+                  let name = payload["name"] as? String else {
+                return (nil, "Invalid tool message")
+            }
+            let args = (payload["args"] as? [String: Any]) ?? [:]
+            let result = store.handleToolCall(name: name, args: args)
+            return (result, nil)
         }
 
         func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
@@ -74,7 +109,11 @@ struct AIConnectWebView: UIViewRepresentable {
             isLoading = false
         }
 
-        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        func webView(
+            _ webView: WKWebView,
+            didFailProvisionalNavigation navigation: WKNavigation!,
+            withError error: Error
+        ) {
             isLoading = false
         }
 
