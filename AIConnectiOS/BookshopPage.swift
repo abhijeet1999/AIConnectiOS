@@ -9,14 +9,21 @@ enum BookshopPage {
     // The page's origin. AI Connect needs a secure origin, which an https address gives.
     static let baseURL = URL(string: "https://bookshop.example/")!
 
-    static let html = """
+    // Builds the Bookshop HTML with an optional TensorPass site key loaded from the iOS Keychain at runtime.
+    static func html(siteKey: String? = nil) -> String {
+        let safeKey = siteKey?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .filter { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_" || $0 == "-") }
+        let siteKeyAttr = (safeKey?.isEmpty == false) ? " data-site-key=\"\(safeKey!)\"" : ""
+
+        return """
     <!doctype html>
     <html lang="en">
       <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <title>Bookshop AI</title>
-        <script src="https://cdn.jsdelivr.net/npm/@tensorpass/aiconnect-elements@0.1.26/dist/aiconnect-elements.js" defer></script>
+        <script src="https://cdn.jsdelivr.net/npm/@tensorpass/aiconnect-elements@0.1.26/dist/aiconnect-elements.js"\(siteKeyAttr) defer></script>
         <style>
           :root { color-scheme: light dark; }
           body { font-family: -apple-system, system-ui, sans-serif; margin: 0; padding: 12px 16px; background: transparent; }
@@ -102,4 +109,5 @@ enum BookshopPage {
       </body>
     </html>
     """
+    }
 }

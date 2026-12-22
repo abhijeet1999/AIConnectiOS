@@ -18,6 +18,8 @@ struct ContentView: View {
     @State private var isLoading = true
     @State private var reloadTrigger = 0
     @State private var showingToolLog = false
+    @State private var showingSiteKeySheet = false
+    @State private var siteKey: String? = SiteKeyStore.load()
     @State private var suggestedPrompt: String?
 
     var body: some View {
@@ -60,7 +62,7 @@ struct ContentView: View {
 
                         ZStack {
                             AIConnectWebView(
-                                html: BookshopPage.html,
+                                html: BookshopPage.html(siteKey: siteKey),
                                 baseURL: BookshopPage.baseURL,
                                 store: store,
                                 colorScheme: colorScheme,
@@ -88,7 +90,14 @@ struct ContentView: View {
                                     .font(.caption.weight(.medium))
                             }
                         }
-                        ToolbarItem(placement: .topBarTrailing) {
+                        ToolbarItemGroup(placement: .topBarTrailing) {
+                            Button {
+                                showingSiteKeySheet = true
+                            } label: {
+                                Image(systemName: siteKey == nil ? "key" : "key.fill")
+                            }
+                            .accessibilityLabel("Configure TensorPass Site Key")
+
                             Button {
                                 reloadTrigger += 1
                             } label: {
@@ -99,6 +108,12 @@ struct ContentView: View {
                     }
                     .sheet(isPresented: $showingToolLog) {
                         ToolLogView(store: store)
+                    }
+                    .sheet(isPresented: $showingSiteKeySheet) {
+                        SiteKeySheet(currentKey: siteKey) { updatedKey in
+                            siteKey = updatedKey
+                            reloadTrigger += 1
+                        }
                     }
                 }
             }
