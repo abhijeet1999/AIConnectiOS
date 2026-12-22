@@ -1,3 +1,5 @@
+// Abhijeet Cherungottil
+// BookshopPage.swift
 // The HTML page the web view shows. It loads AI Connect's Web Components from jsDelivr, pinned to the release
 // this app was built against, and places the chat in the page with `variant="inline"`.
 
@@ -16,9 +18,10 @@ enum BookshopPage {
         <title>Bookshop</title>
         <script src="https://cdn.jsdelivr.net/npm/@tensorpass/aiconnect-elements@0.1.26/dist/aiconnect-elements.js" defer></script>
         <style>
-          body { font-family: -apple-system, system-ui, sans-serif; margin: 0; padding: 16px; }
+          :root { color-scheme: light dark; }
+          body { font-family: -apple-system, system-ui, sans-serif; margin: 0; padding: 16px; background: transparent; }
           h1 { font-size: 22px; margin: 0 0 8px; }
-          p { color: #555; margin: 0 0 16px; }
+          p { opacity: 0.72; margin: 0 0 16px; }
         </style>
       </head>
       <body>
